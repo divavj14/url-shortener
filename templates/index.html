@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>URL Shortener</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>URL Shortener</h1>
+        <p>Paste a long URL below to get a short one.</p>
+
+        <div class="input-group">
+            <input type="text" id="urlInput" placeholder="https://example.com/very/long/url">
+            <input type="text" id="customCodeInput" placeholder="custom code (optional)">
+            <button id="shortenBtn">Shorten</button>
+        </div>
+
+        <div id="result" class="result-box" style="display: none;">
+            <p>Your short URL:</p>
+            <a id="shortUrlLink" href="#" target="_blank"></a>
+            <button id="copyBtn">Copy</button>
+        </div>
+
+        <div id="errorBox" class="error-box" style="display: none;"></div>
+    </div>
+
+    <script>
+        document.getElementById('shortenBtn').addEventListener('click', async () => {
+            const urlInput = document.getElementById('urlInput').value;
+            const customCode = document.getElementById('customCodeInput').value;
+            const resultBox = document.getElementById('result');
+            const errorBox = document.getElementById('errorBox');
+
+            resultBox.style.display = 'none';
+            errorBox.style.display = 'none';
+
+            if (!urlInput) {
+                errorBox.textContent = 'Please enter a URL';
+                errorBox.style.display = 'block';
+                return;
+            }
+
+            // NOTE: key is long_url, matching your backend's data.get('long_url')
+            const requestBody = { long_url: urlInput };
+            if (customCode) {
+                requestBody.custom_code = customCode;
+            }
+
+            try {
+                const response = await fetch('/shorten', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const link = document.getElementById('shortUrlLink');
+                    link.href = data.short_url;
+                    link.textContent = data.short_url;
+                    resultBox.style.display = 'block';
+                } else {
+                    errorBox.textContent = data.error;
+                    errorBox.style.display = 'block';
+                }
+            } catch (err) {
+                errorBox.textContent = 'Something went wrong. Is the server running?';
+                errorBox.style.display = 'block';
+            }
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            const link = document.getElementById('shortUrlLink').textContent;
+            navigator.clipboard.writeText(link);
+            alert('Copied!');
+        });
+    </script>
+</body>
+</html>
